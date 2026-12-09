@@ -1,0 +1,312 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#ffffff">
+<title>Capture Photons</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Inter, Arial, sans-serif;
+  background: #fff;
+  color: #222;
+}
+
+/* Header */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: rgba(255,255,255,.94);
+  backdrop-filter: blur(14px);
+  padding: 22px 5%;
+}
+
+.logo {
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: -1.2px;
+}
+
+.logo span {
+  color: #999;
+}
+
+/* Hero */
+.hero {
+  text-align: center;
+  padding: 65px 20px 45px;
+}
+
+.hero h1 {
+  font-size: clamp(36px, 6vw, 65px);
+  letter-spacing: -3px;
+  font-weight: 750;
+}
+
+.hero p {
+  margin-top: 14px;
+  color: #999;
+  font-size: 14px;
+  letter-spacing: .3px;
+}
+
+/* Gallery */
+.gallery {
+  columns: 4 220px;
+  column-gap: 18px;
+  padding: 0 5%;
+}
+
+.photo {
+  break-inside: avoid;
+  margin-bottom: 18px;
+  cursor: zoom-in;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #f5f5f5;
+}
+
+.photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  transition: transform .35s ease, opacity .35s ease;
+}
+
+.photo:hover img {
+  transform: scale(1.025);
+  opacity: .94;
+}
+
+/* Loading */
+.loading, .empty {
+  text-align: center;
+  color: #999;
+  padding: 60px 15px;
+}
+
+/* Footer */
+footer {
+  text-align: center;
+  padding: 65px 20px 35px;
+  color: #aaa;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+/* Image viewer */
+.viewer {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(0,0,0,.96);
+  align-items: center;
+  justify-content: center;
+  padding: 25px;
+}
+
+.viewer.open {
+  display: flex;
+}
+
+.viewer img {
+  max-width: 95%;
+  max-height: 85vh;
+  object-fit: contain;
+  border-radius: 5px;
+}
+
+.close {
+  position: absolute;
+  right: 25px;
+  top: 18px;
+  color: white;
+  font-size: 36px;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.download {
+  position: absolute;
+  bottom: 20px;
+  color: white;
+  text-decoration: none;
+  border: 1px solid #777;
+  padding: 11px 24px;
+  border-radius: 30px;
+  font-size: 13px;
+  transition: .2s;
+}
+
+.download:hover {
+  background: white;
+  color: black;
+}
+
+@media(max-width: 700px) {
+  header {
+    padding: 18px 20px;
+  }
+
+  .logo {
+    font-size: 22px;
+  }
+
+  .hero {
+    padding: 45px 15px 35px;
+  }
+
+  .hero h1 {
+    letter-spacing: -2px;
+  }
+
+  .gallery {
+    columns: 2 130px;
+    column-gap: 12px;
+    padding: 0 12px;
+  }
+
+  .photo {
+    margin-bottom: 12px;
+    border-radius: 9px;
+  }
+
+  .photo img {
+    border-radius: 9px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">Capture<span> Photons.</span></div>
+</header>
+
+<section class="hero">
+  <h1>Capture the moment.</h1>
+  <p>A collection of moments, places and perspectives.</p>
+</section>
+
+<main id="gallery" class="gallery">
+  <div class="loading">Loading photographs...</div>
+</main>
+
+<footer>
+  CAPTURE PHOTONS © 2026
+</footer>
+
+<!-- Fullscreen viewer -->
+<div class="viewer" id="viewer">
+  <button class="close" id="close" aria-label="Close">&times;</button>
+  <img id="viewerImage" alt="Photography">
+  <a class="download" id="download" download>
+    Download photo ↓
+  </a>
+</div>
+
+<script>
+const OWNER = "Codewithjanak";
+const REPO = "Capture-Photons-";
+const BRANCH = "main";
+
+const gallery = document.getElementById("gallery");
+const viewer = document.getElementById("viewer");
+const viewerImage = document.getElementById("viewerImage");
+const download = document.getElementById("download");
+
+async function loadPhotos() {
+  try {
+    const response = await fetch(
+      `https://api.github.com/repos/${OWNER}/${REPO}/contents/?ref=${BRANCH}`
+    );
+
+    if (!response.ok) {
+      throw new Error("Unable to fetch repository");
+    }
+
+    const files = await response.json();
+
+    const photos = files.filter(file =>
+      file.type === "file" &&
+      /\.(jpg|jpeg|png|webp|gif)$/i.test(file.name)
+    );
+
+    gallery.innerHTML = "";
+
+    if (!photos.length) {
+      gallery.innerHTML =
+        '<div class="empty">No photographs available.</div>';
+      return;
+    }
+
+    photos.forEach(photo => {
+      const card = document.createElement("article");
+      card.className = "photo";
+
+      const img = document.createElement("img");
+      img.src = photo.download_url;
+      img.alt = "Capture Photons photograph";
+      img.loading = "lazy";
+
+      img.onerror = () => card.remove();
+
+      card.appendChild(img);
+
+      card.addEventListener("click", () => {
+        viewerImage.src = photo.download_url;
+        download.href = photo.download_url;
+        download.download = photo.name;
+        viewer.classList.add("open");
+      });
+
+      gallery.appendChild(card);
+    });
+
+  } catch (error) {
+    gallery.innerHTML =
+      '<div class="empty">Unable to load photographs. Please try again later.</div>';
+  }
+}
+
+// Close viewer
+function closeViewer() {
+  viewer.classList.remove("open");
+  viewerImage.src = "";
+}
+
+document.getElementById("close").addEventListener(
+  "click", closeViewer
+);
+
+viewer.addEventListener("click", event => {
+  if (event.target === viewer) {
+    closeViewer();
+  }
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    closeViewer();
+  }
+});
+
+// Load GitHub photographs
+loadPhotos();
+</script>
+
+</body>
+</html>
